@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz 3 Reading denemeleri</title>
+<meta name="claude:search" content="A reading practice app, laid out side by side on wide screens and as a resizable top-and-bottom split on phones with six mock tests in the format of a prep-school Level 1 reading quiz. Each test has a sentence-insertion text, a true/false task with line numbers, and an open-ended comprehension task with reference and vocabulary questions. The first two tasks are checked automatically and open-ended answers can be copied out for marking. It looks like a printed exam paper with a maroon header.">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--desk:#ece8e6;--ink:#1b1416;--mut:#6b5d61;--acc:#8b1a2b;--acc2:#f6e9ec;--line:#e2d8da;--ok:#11763a;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--acc);color:#fff;padding:22px 16px 18px}
+header .w,main,.tabs .w{max-width:1280px;margin:0 auto}
+header h1{font-size:clamp(28px,6vw,40px);font-weight:700}
+header p{margin:8px 0 0;opacity:.9;font-size:15px}
+.tests{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tests button{min-width:48px;height:44px;border:2px solid #fff6;background:transparent;color:#fff;border-radius:8px;font-weight:700}
+.tests button[aria-pressed=true]{background:#fff;color:var(--acc);border-color:#fff}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .w{display:flex;gap:4px;padding:0 8px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;padding:12px 10px;min-height:44px;border-bottom:3px solid transparent;font-weight:600;color:var(--mut);font-size:15px}
+.tabs button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
+main{padding:18px 16px 60px}
+.split{display:grid;gap:20px}
+.paper{background:var(--bg)}
+}
+</style>
+<header><div class="w">
+<h1>Quiz 3</h1>
+<p>Reader at Work I parçaları, gerçek sınav formatında: Text Completion, True/False + satır, Reading Comprehension.</p>
+<div class="tests" id="tests"></div>
+</div></header>
+<nav class="tabs"><div class="w" id="tabs"></div></nav>
+<style>
+.ins{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 12px;border-radius:4px;font-size:15px;margin:14px 0}
+.ttl{font-family:"Source Serif 4",Georgia,serif;font-size:22px;font-weight:600;text-align:center;margin:18px 0 10px}
+.pas{font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.65}
+.pas p{margin:0 0 12px}
+.blank{display:inline-flex;align-items:center;gap:4px;vertical-align:baseline}
+.blank b{font-family:Inter,sans-serif;font-size:14px}
+.blank select{height:36px;border:2px solid var(--acc);border-radius:6px;background:var(--bg);padding:0 6px;font-weight:700}
+.opts{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.opts li{font-family:"Source Serif 4",Georgia,serif;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+.opts li b{font-family:Inter,sans-serif;color:var(--acc);margin-right:6px}
+.opts li.used{opacity:.5}
+.lines{font-family:"Source Serif 4",Georgia,serif;font-size:16px;line-height:1.55;border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.lines div{display:grid;grid-template-columns:2.2em 1fr;gap:6px}
+.lines span{color:var(--acc);font:600 .78em/1.9 Inter,sans-serif;text-align:right;border-right:1px solid var(--line);padding-right:8px}
+.lines div{align-items:baseline}
+.lines .pst{margin-top:.7em;position:relative}
+.lines .pst:first-child{margin-top:0}
+.lines em{position:absolute;left:0;top:-1.15em;font:600 .68em/1 Inter,sans-serif;color:var(--acc);font-style:normal;background:var(--acc2);padding:1px 5px;border-radius:3px}
+.lines .pst:first-child em{display:none}
+.lines mark{background:light-dark(#ffe9a8,#5a4a10);color:inherit}
+.tf{display:grid;gap:12px;margin:16px 0;padding:0;list-style:none}
+.tf li{border:1px solid var(--line);border-radius:8px;padding:12px}
+.tf .q{margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg button{height:44px;padding:0 16px;border:2px solid var(--line);background:var(--bg);border-radius:8px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.ln{width:64px;height:44px;border:2px solid var(--line);border-radius:8px;text-align:center;background:var(--bg)}
+.fb{margin-top:8px;font-size:14px;font-weight:600}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.oe{display:grid;gap:14px;margin:16px 0}
+.oe label{font-weight:600;display:block;margin-bottom:6px}
+.oe textarea,.oe input{width:100%;border:2px solid var(--line);border-radius:8px;padding:10px;background:var(--bg)}
+.oe textarea{min-height:76px;resize:vertical}
+.sec{font-weight:700;color:var(--acc);margin-top:8px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{height:46px;padding:0 18px;border-radius:8px;border:0;background:var(--acc);color:#fff;font-weight:700}
+.btn.ghost{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+.score{margin-top:14px;font-size:18px;font-weight:700}
+.note{color:var(--mut);font-size:14px;margin-top:8px}
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+header .w{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+header p{display:none}.tests{margin-top:0}
+.tabs{position:static}
+main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
+.split{flex:1;min-height:0}
+.paper{overflow-y:auto;overscroll-behavior:contain}
+.lines{overflow-x:auto}.lines p{white-space:nowrap}
+.lines div{grid-template-columns:2.4em max-content}
+.grip{display:none}
+.zoom small{color:var(--mut);font-size:13px;margin-right:auto;align-self:center}
+.lines{touch-action:pan-x pan-y}
+.zoom{position:sticky;top:0;z-index:2;display:flex;gap:6px;justify-content:flex-end;background:var(--bg);padding:4px 0 6px}
+.zoom button{height:36px;min-width:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:700;color:var(--acc);font-size:14px}
+@media(max-width:999px){
+ header{padding:8px 12px}header h1{font-size:17px;white-space:nowrap;flex:none}
+ .seg button{padding:0 12px}.ln{width:52px}
+ header h1 span{display:none}.tests{flex:1}
+ header .w{flex-wrap:nowrap}
+ .tests{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none}
+ .tests button{flex:none;height:38px;min-width:0;padding:0 10px;font-size:14px}
+ .tabs button{padding:8px;font-size:14px}
+ main{padding:0}
+ .split{display:flex;flex-direction:column;gap:0}
+ .pane{flex:0 0 var(--h,46%);padding:10px 12px;border-bottom:1px solid var(--line)}
+ .paper:last-child{flex:1;padding:12px 12px 24px}
+ .grip{display:flex;flex:none;height:26px;align-items:center;justify-content:center;background:var(--acc2);touch-action:none;cursor:row-resize;border-block:1px solid var(--line)}
+ .grip::after{content:"";width:48px;height:5px;border-radius:3px;background:var(--acc)}
+ .ins{font-size:13px;padding:6px 10px;margin:4px 0 8px}
+ .ttl{font-size:19px;margin:6px 0}
+ .pas{font-size:16px}
+ .lines{font-size:var(--fs,14px);line-height:1.6;border:0;padding:0}
+ .lines div{gap:6px;grid-template-columns:1.8em max-content}
+ .opts li{font-size:15px;padding:7px 9px}
+ .tf li{padding:10px}
+ .bar .btn{flex:1 1 100%}
+}
+@media(min-width:1000px){
+ body{background:var(--desk)}
+ header{padding:12px 24px}header h1{font-size:26px}
+ .tabs{background:var(--desk)}
+ main{padding:18px 24px}
+ .split{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+ .paper{max-height:100%;border-radius:6px;box-shadow:0 1px 3px #0002,0 8px 24px #0000000f;padding:26px}
+ .pas{font-size:18px}
+ .lines{font-size:var(--fs,16px);border:0;padding:0}
+ .lines div{gap:10px}
+ .ttl{font-size:26px;margin-top:6px}
+ .ins{margin-top:0}
+}
+</style>
+<main id="main"></main>
+<script>
+{
+const T=[
+{ // TEST 1
+tc:{title:"The Man Who Walked Around the World",paras:["In 2015, a 35-year-old teacher from Scotland, Tom Fraser, decided to do something different. {1} He left his job, said goodbye to his family and started walking. Seven years later, he came back home. He was the first person from his town to walk around the world.", "Tom didn't carry much with him. He had a small tent, a sleeping bag, two pairs of boots and some warm clothes. {2} He often slept in his tent, but sometimes people he met on the road invited him to stay in their homes.", "Walking around the world was not always easy. In the desert in Australia, it was incredibly hot, and once he walked for three days without seeing another person. {3} In Russia, the winter was so cold that he had to stop for two months and wait for the snow to go.", "But Tom says the people he met were the best part of the trip. {4} In a small village in Turkey, a family let him stay with them for a week, and the grandmother taught him how to make bread. 'People were so kind and generous,' he says. 'They had very little, but they always wanted to share it with me.'", "Now Tom is writing a book about his journey. {5} 'Of course,' he says, 'but next time I'll take a bicycle!'"],
+ans:["He wanted to see the world, but he didn't want to go by plane, train or car.", "He pushed everything in a small cart because his bag was too heavy to carry on his back.", "He was really frightened because he didn't have much water left.", "Everywhere he went, strangers offered to help him.", "When people ask him if he would like to do it again, he always smiles."],
+extra:["Tom's brother was a famous pilot who flew around the world in 80 days.", "In Australia, Tom bought a car because he was tired of walking.", "The book was very expensive, so nobody bought it."]},
+tf:{title:"Is Your Phone Making You Unhappy?",lines:["Most of us check our phones more than 100 times a day. We use them to send messages,", "take photos, listen to music and watch videos. But a new study from a university in", "London says that spending too much time on our phones can make us feel depressed and", "lonely.", "In the study, researchers asked 1,500 young people between 18 and 25 to answer questions", "about their phones and their feelings. The results were surprising. People who used", "their phones for more than five hours a day were twice as likely to feel bored and", "unhappy as people who used them for less than two hours.", "Why does this happen? One reason is social media. When we look at other people's photos,", "their lives often look more exciting and interesting than ours. 'Of course, people only", "upload their best photos,' says Dr Anna Reed, who led the study. 'Nobody posts a photo", "of themselves doing the washing-up!'", "Another problem is sleep. Many young people take their phones to bed and go on using", "them until late at night. The light from the screen makes it difficult to fall asleep,", "so they feel tired the next day.", "So what can we do? Dr Reed doesn't think we need to stop using our phones completely.", "'Phones are very useful,' she says. 'But try to turn yours off for an hour before you go", "to bed, and don't look at it during meals. You will probably feel more relaxed.'"],
+items:[["The study was done by a university in London.", true, [[2, 3]]], ["All the people in the study were over 25 years old.", false, [[4, 5], [5, 6]]], ["According to Dr Reed, people usually upload only their best photos.", true, [[10, 11]]], ["The light from phones helps people to sleep better.", false, [[13, 14], [14, 15]]], ["Dr Reed thinks people should stop using their phones completely.", false, [[15, 16], [16, 17]]]]},
+oe:{title:"Life on a Canal Boat",lines:["When Sarah and James Miller got married five years ago, they wanted to buy a house in", "London. But houses in the city were incredibly expensive, so they decided to do", "something different. They bought an old boat and started living on the canal.", "Their boat is 20 metres long and only two metres wide. It has a small kitchen, a", "bathroom, a bedroom and a living room with a wood stove. 'It's a bit small,' says Sarah,", "'but it's very comfortable, and it's warm even in winter.' They don't have a washing", "machine, so once a week they take their dirty clothes to a launderette in the town.", "Life on a boat is very different from life in a flat. Every two weeks they have to move", "to a new place, because boats can't stay in the same place on the canal for longer than", "fourteen days. 'At first I hated moving,' says James, 'but now I love it. Every two", "weeks we have new neighbours and a new view from our window.'", "However, there are some problems. Their boat doesn't have a fridge, so they have to buy", "fresh food every day. Water and electricity are limited too. 'You can't have a long", "shower,' Sarah laughs. 'And we can't use the hairdryer and the kettle at the same time!'", "Would they ever go back to living in a house? 'Maybe one day, if we have children,' says", "James. 'But at the moment we're really happy here. It's cheap, it's quiet, and we feel", "free.'"],
+paraStarts:[1, 4, 8, 12, 15],
+qs:["Why did Sarah and James decide to live on a boat?", "What do they do because they don't have a washing machine?", "Why do they have to move every two weeks?", "Give two problems of living on their boat."],
+refs:[["It", 5], ["it", 10]],
+voc:[["a little (expression)", 2], ["only a small amount, not as much as you want (adj)", 4]]}},
+
+{ // TEST 2
+tc:{title:"How I Learned to Cook",paras:["Until I was 22, I couldn't cook at all. I lived with my parents, and my mum made all our meals. {1} When I moved to Ankara to start my first job, I suddenly had a problem: I had to feed myself.", "For the first two months I ate sandwiches, pizza and fast food almost every day. {2} I started to feel tired all the time, and I spent a lot of money on takeaways. One day my flatmate, Ozan, said, 'Why don't you learn to cook? It isn't difficult.'", "So I decided to try. Ozan offered to help me, and every Sunday we cooked something together. {3} At first I made a lot of mistakes. I burned the rice, I put too much salt in the soup, and once I forgot to turn off the oven!", "But I didn't give up. I watched cooking videos online and phoned my mum to ask for her recipes. {4} After six months, I could cook about twenty different dishes.", "Now I love cooking, and I often invite friends to dinner. {5} Learning to cook was one of the best decisions I've ever made."],
+ans:["I didn't mind, because her food was delicious and I hated being in the kitchen.", "It was quick and easy, but it wasn't good for me.", "He taught me how to make simple dishes like pasta, omelettes and lentil soup.", "Slowly, my food started to taste better.", "Last month I even made my mum's famous stuffed peppers for my parents, and they were really surprised."],
+extra:["Ozan is a famous chef, and he works in an expensive restaurant.", "I still eat fast food every day because I'm too busy to cook.", "My mum never cooked because she worked in a bank."]},
+tf:{title:"The Worst Holiday Ever",lines:[
+"Last summer my friend Selin and I decided to go abroad for the first time. We booked our",
+"flights online and rented an apartment near the beach in a small town in Spain. In the",
+"photos on the website, the apartment looked lovely and luxurious, so we were very excited.",
+"Our problems started at the airport. When we arrived at the check-in desk, there was a",
+"long queue, and we were in a hurry. Then at passport control the man looked at Selin's",
+"passport for a long time because her photo was very old. We nearly missed our flight!",
+"The flight was not very comfortable either. The man next to me was talkative, and he",
+"didn't stop telling me about his trip. When we arrived in Barcelona, we waited for an hour",
+"at baggage reclaim, but my bag never came. The staff at the airport were really",
+"unhelpful, and they only said, \"Maybe it will arrive tomorrow.\"",
+"The apartment was a big surprise. It was very basic, and there was no air conditioning,",
+"only a small fan. The beds were uncomfortable, and the street outside was incredibly noisy",
+"because people went out at night and came back very late. On the second day we decided to",
+"hire bicycles and go sightseeing, but it started raining after only ten minutes.",
+"Not everything was terrible, though. The local people were friendly and helpful, and we",
+"found a wonderful little restaurant by the harbour. My bag finally arrived on the fourth",
+"day. Selin and I took a lot of photos, and now we laugh when we look at them. We learned",
+"one thing: the photos on a website are not always true!"],
+items:[
+["The apartment looked nice in the photos on the website.",true,[[2,3]]],
+["Selin had a problem at passport control because she forgot her passport.",false,[[5,6]]],
+["The man next to the writer on the plane was quiet during the flight.",false,[[7,8]]],
+["The noise in the street was a problem at night.",true,[[12,13]]],
+["The writer's bag arrived on the same day.",false,[[16,17]]]]},
+oe:{title:"Emma Hart: The Queen of Crime",lines:["Emma Hart is one of the most famous crime writers in Britain. Her books have sold more", "than ten million copies, and they have been translated into 30 languages. But when you", "meet her, she doesn't look like a famous writer at all. She is short and slim, with", "curly grey hair and glasses, and she usually wears jeans and an old cardigan.", "Emma didn't start writing until she was 45. Before that, she worked as a nurse in a big", "hospital in Leeds. 'I loved my job, but it was very tiring,' she says. 'I always wanted", "to write, but I never had time.' When her children left home, she finally decided to", "try. She wrote her first book in the evenings after work, and it took her three years to", "finish it.", "The book was about a detective called Sam Cole who solves crimes in a small town. At", "first, ten publishers said no to it. 'I was really depressed,' Emma says. 'I almost", "stopped writing.' But the eleventh publisher loved it, and the book became a bestseller", "in only a few months.", "Today Emma writes every morning from seven until twelve in a small room at the top of", "her house. She is quite shy and doesn't enjoy parties or interviews. 'I'm not very good", "at talking about myself,' she says. 'I prefer to sit quietly at my desk with a cup of", "tea and think about murders!'", "Her new book comes out next month. Is it the last Sam Cole story? Emma just smiles.", "'You'll have to read it and see,' she says."],
+paraStarts:[1, 5, 10, 14, 18],
+qs:["Why is Emma surprising when you meet her?", "Why didn't Emma write when she worked as a nurse?", "How did Emma feel when the publishers said no to her book?", "What does Emma prefer to do instead of going to parties?"],
+refs:[["they", 2], ["it", 8]],
+voc:[["making you feel very tired (adj)", 2], ["not confident with other people (adj)", 4]]}},
+
+{ // TEST 3
+tc:{title:"Bath: A City of History",paras:[
+"Bath is a beautiful historic city in the south-west of England, about 185 kilometres from London. {1} Every year more than six million tourists visit it, and it is one of the most popular destinations in Britain.",
+"The city got its name from its hot water. About 2,000 years ago, the Romans built baths here because hot water comes out of the ground. {2} Today you can visit the ruins of the Roman baths and see the old pools, statues and rooms. You can't swim in the Roman pool, but there is a modern spa near it where you can relax in the warm water.",
+"{3} You can walk along the river and the canal, or go up the hill to see the whole city from above. The city is also full of interesting museums, and there is a lovely theatre and a concert hall.",
+"However, living in Bath is not always easy. In the summer the streets in the centre are very crowded, and parking is a big problem. {4} Many people who work in the city have to live outside it.",
+"If you are planning a trip to England, try to spend at least two days in Bath. {5}"],
+ans:["It is famous for its Roman baths and its lovely old buildings made of yellow stone.",
+"They believed that the water was good for their health and could help with many diseases.",
+"But Bath is not only for people who are interested in history.",
+"Houses in Bath are also incredibly expensive.",
+"You won't be bored, and you will probably want to come back again!"],
+extra:["The Romans also built a famous tower in the middle of London.",
+"Bath is the capital city of England and the home of the King.",
+"The water in the Roman pool is too cold for swimming."]},
+tf:{title:"Shopping Online",lines:[
+"These days more and more people do their shopping online. You don't need to go to a",
+"shopping centre or wait in a long queue at the checkout. You only need a computer or a",
+"phone, an account and a password. You put the items you want in your basket, pay for",
+"them, and the delivery arrives at your door, sometimes on the same day.",
+"But online shopping is not always easy. Ellie, a 24-year-old nurse from Manchester, buys",
+"most of her clothes online because she works long hours and the shops are closed when she",
+"finishes work. \"It's very relaxing,\" she says. \"I can do it on the sofa in my pyjamas!\"",
+"However, Ellie often has problems with sizes. \"Last month I ordered a pair of boots in a",
+"38, but they didn't fit. They were too small. I had to send them back, and I waited two",
+"weeks for my refund. It was really depressing.\"",
+"Her brother Tom has the opposite opinion. He hates shopping online. \"I prefer to go to a",
+"real shop,\" he says. \"I like trying things on, and I can ask the shop assistants for",
+"help. If something is wrong, I can take it back the next day. And I always keep the",
+"receipt!\" Tom also worries about his bank details. He thinks it isn't safe to give them",
+"to websites.",
+"Experts say that the number of online customers is growing every year, but about 30% of",
+"the clothes that people buy online go back to the shop. So before you click 'Buy', think",
+"carefully about the size!"],
+items:[
+["To shop online, you need to go to the checkout in a shopping centre.",false,[[1,2]]],
+["Ellie buys clothes online because the shops are closed after her work.",true,[[6,7]]],
+["Ellie's boots were too big for her.",false,[[8,9],[9,10]]],
+["Tom enjoys trying on clothes in a real shop.",true,[[11,12],[12,13]]],
+["Almost a third of the clothes people buy online go back to the shop.",true,[[16,17]]]]},
+oe:{title:"Are You Getting Enough Sleep?",lines:["Doctors say that adults need seven to nine hours of sleep every night, and teenagers", "need even more. But a recent survey shows that one in three adults in Europe sleeps less", "than six hours a night. Why is this a problem, and what can we do about it?", "Sleep is incredibly important for our health. When we sleep, our body repairs itself.", "Our muscles grow, and our immune system gets stronger, so we can fight diseases more", "easily. Sleep is also good for our brain. Scientists have found that people who sleep", "well remember things better and are better at learning new skills.", "If we don't sleep enough, we can have serious problems. People who often sleep less than", "six hours have a higher risk of heart disease, and they are more likely to put on", "weight. They also make more mistakes at work and have more accidents on the road. In", "fact, driving when you are very tired can be as dangerous as driving after drinking", "alcohol.", "So how can we sleep better? Experts give some simple advice. Try to go to bed and get up", "at the same time every day, even at the weekend. Don't drink coffee or tea in the", "evening, and don't do exercise late at night. Keep your bedroom dark and quiet, and turn", "off your phone at least an hour before you go to sleep.", "Most importantly, don't worry if you can't sleep one night. 'Everybody has a bad night", "sometimes,' says Dr Mark Ellis, a sleep expert. 'Just get up, read a book for a while,", "and go back to bed when you feel sleepy.'"],
+paraStarts:[1, 4, 8, 13, 17],
+qs:["How many adults in Europe sleep less than six hours a night?", "What happens to our body while we sleep? Give two things.", "Why is it dangerous to drive when you are very tired?", "What should you do if you can't sleep one night?"],
+refs:[["it", 3], ["they", 9]],
+voc:[["extremely (adv)", 2], ["people who know a lot about a subject (n)", 4]]}},
+
+{ // TEST 4
+tc:{title:"My First Day at a New Job",paras:["Last Monday was my first day at a new job. I work for a small company that makes video games, and I was really excited about it. {1} I left home at eight o'clock and arrived at the office twenty minutes early.", "The receptionist asked me to wait in the lobby. After a few minutes, a tall man with a beard came to meet me. 'Hi, I'm Mark, your manager,' he said. 'I've heard a lot about you.' {2} He showed me around the office and introduced me to my new colleagues.", "My desk was in the corner, next to a big window. {3} The woman at the next desk, Lisa, offered to help me if I had any problems. 'Don't worry,' she said. 'Everybody makes mistakes in the first week.'", "In the morning I had to read a lot of documents and learn how to use the company's software. {4} At lunchtime, Lisa and two other colleagues took me to a small Italian restaurant near the office, and we talked about our favourite games.", "In the afternoon I went to my first team meeting. Everybody listened to my ideas, and Mark said they were interesting. {5} I think I'm going to be very happy in this job."],
+ans:["I didn't want to be late, so I got up very early.", "I was a bit nervous, but he was very friendly, and I soon felt more relaxed.", "On it there was a new computer, a phone and a welcome card from the team.", "It was quite boring, and I found some of it difficult to understand.", "When I got home that evening, I was tired but really happy."],
+extra:["Unfortunately, Mark didn't like my ideas, and he was angry with me.", "I worked in a hospital for ten years before I became a nurse.", "Lisa was ill, so she didn't come to work that day."]},
+tf:{title:"Who Does the Housework?",lines:[
+"In many homes, housework is still a big problem. A recent survey of 2,000 families in",
+"Britain asked who does the housework at home, and the results were quite surprising.",
+"Women still do most of the jobs. In 65% of homes, women do the washing and the ironing,",
+"and in 70% they clean the floors. Men usually do fewer jobs, but they often take out the",
+"rubbish and do the shopping. About half of the men in the survey said they made lunch or",
+"dinner at least three times a week.",
+"What about children? Most parents said that their children don't help very much. Only",
+"one in five children tidies his or her room without being asked, and many teenagers never",
+"make their beds. \"My son leaves his dirty clothes on the floor,\" says Karen, a mother of",
+"three. \"He always makes an excuse: 'I'm too busy, I have to do my homework!'\"",
+"However, some families have found a solution. The Martins, a family from Leeds, have a",
+"list of jobs on the kitchen wall. Every week each person does different jobs. This week",
+"Dad is doing the washing-up and loading the dishwasher, Mum is doing the ironing, and the",
+"two children are laying and clearing the table. \"At first the kids hated it,\" says Mr",
+"Martin, \"but now they don't mind doing it. They know it's fair.\"",
+"Experts say that doing housework is good for children. They learn to be independent and",
+"hard-working, and they are better at organising their time when they are older."],
+items:[
+["The survey asked families in different countries about housework.",false,[[1,2]]],
+["Men often do the shopping.",true,[[4,5],[5,6]]],
+["Most children tidy their rooms without being asked.",false,[[7,8],[8,9]]],
+["In the Martin family, the same person does the ironing every week.",false,[[11,12],[12,13]]],
+["The Martin children don't have a problem with doing housework now.",true,[[14,15]]]]},
+oe:{title:"Our Camping Weekend",lines:["Last month my friends and I decided to go away for the weekend. We didn't have much", "money, so we couldn't stay in a hotel. Instead, we borrowed a big tent from my uncle and", "went camping in the mountains, about two hours from the city.", "We arrived at the campsite on Friday evening. It was getting dark, and nobody knew how", "to put up the tent. We tried for almost an hour, and in the end a family at the next", "tent came and helped us. They were very kind, and they even gave us some hot soup", "because we were cold and hungry.", "On Saturday the weather was lovely. We got up early and went walking in the forest. In", "the afternoon we found a small lake, and two of my friends went swimming, but the water", "was too cold for me, so I sunbathed and took photos. In the evening we made a fire,", "cooked sausages and told funny stories until midnight.", "Unfortunately, on Saturday night it started raining very hard. At about three o'clock in", "the morning, we woke up because our sleeping bags were wet. There was a hole in the roof", "of the tent! We spent the rest of the night in the car, and nobody slept very well.", "On Sunday we were tired, but we still had a great time. When we gave the tent back to my", "uncle, he laughed and said, 'Oh, I forgot to tell you about the hole!' Next time, we'll", "check the tent before we go."],
+paraStarts:[1, 4, 8, 12, 15],
+qs:["Why didn't they stay in a hotel?", "How did the family at the next tent help them?", "Why didn't the writer go swimming in the lake?", "Why did they spend the rest of Saturday night in the car?"],
+refs:[["They", 6], ["he", 16]],
+voc:[["took something from somebody and planned to give it back (v)", 1], ["sadly, used when something bad happens (adv)", 4]]}},
+
+{ // TEST 5
+tc:{title:"My Years at Boarding School",paras:[
+"When I was eleven, my parents decided to send me to a boarding school in the north of England. My father got a job abroad, and they wanted me to stay in Britain and go on studying at a good school. {1}",
+"My first week was terrible. I was shy and quiet, and I wasn't good at making friends. The other children were nice to me, but I felt like crying every night. {2} I often phoned my mum and asked her to take me home, but she always said, 'Try to be patient. It will get better.'",
+"She was right. In the second month, I started to play in the school football team. I wasn't very good at football, but the coach didn't mind. {3} Football helped me to communicate with the others, and soon I had a group of good friends.",
+"Life at boarding school wasn't always easy. {4} We had to get up at seven, make our beds and tidy our rooms before breakfast, and we couldn't use our phones after nine o'clock. But I learned to be independent, and I became more motivated to study.",
+"Now I'm 25, and I'm still friends with many of the people I met there. {5} I think those years at boarding school helped me to become the person I am today."],
+ans:["I remember that I was really afraid of the first day.",
+"I missed my family, my dog and my own bedroom.",
+"He said, 'The most important thing is to make an effort.'",
+"There were a lot of rules, and the teachers were quite strict.",
+"We meet every summer, and we always spend hours talking about our school days."],
+extra:["My father was a famous football player when he was young.",
+"Boarding schools in Britain are cheaper than other schools.",
+"Today I work as a pilot, and I travel all over the world."]},
+tf:{title:"My Job at the Airport",lines:[
+"Hi, I'm Daniel and I work at Heathrow Airport in London. I'm 29, and I've worked here for",
+"six years. My job is at the information desk in Terminal 5, so I talk to hundreds of",
+"people every day. I need to be friendly and patient, and I must speak at least two",
+"languages. I speak English, Spanish and a bit of Turkish.",
+"My day starts very early. I get up at 4.30 because my first shift begins at six. Most",
+"people think that airports are quiet in the morning, but that isn't true. Early flights",
+"are usually full, and the queues at check-in and at the security check are very long.",
+"Passengers ask me all kinds of questions: \"Where is the bag drop?\", \"Which gate is my",
+"flight leaving from?\" or \"Where can I find a trolley?\" Some of them are in a hurry, and",
+"they get angry with me, but I try to stay calm.",
+"The most interesting part of my job is helping people who have lost something. Last",
+"week an old man came to my desk. He was very worried because he couldn't find his wife.",
+"He described her: \"She's short and slim, and she has curly grey hair. She's wearing a red",
+"coat and a scarf.\" I made an announcement, and ten minutes later she arrived at the desk.",
+"She was in the duty-free shop, buying perfume! They were so happy that they gave me a box",
+"of chocolates.",
+"My job is tiring, but I love it. I meet people from all over the world, and every day",
+"is different. My only problem is that I never have time to travel myself!"],
+items:[
+["Daniel can speak more than two languages.",true,[[3,4]]],
+["Daniel's work starts at half past four in the morning.",false,[[4,5],[5,6]]],
+["Some passengers are rude to Daniel.",true,[[9,10]]],
+["The old man's wife was wearing a red coat.",true,[[13,14]]],
+["Daniel travels a lot in his free time.",false,[[17,18]]]]},
+oe:{title:"Teenagers and Money",lines:["How much pocket money should teenagers get, and what should they spend it on? These are", "questions that many parents ask. A recent survey of 1,000 British families found that", "teenagers between 13 and 17 get about £12 a week from their parents on average.", "Most teenagers in the survey said they spent their money on clothes, food and games.", "Only one in four said they saved some of their money every week. 'I always spend all my", "pocket money in a few days,' says 15-year-old Jack. 'Then I have to borrow money from my", "sister, and she's really angry when I don't pay her back!'", "Some parents don't give their children pocket money for nothing. Instead, the children", "have to do jobs at home to earn it. Lucy Harris, a mother of two, pays her children for", "doing housework. 'They get £2 for washing the car and £1 for taking out the rubbish,'", "she says. 'I think it teaches them that money doesn't grow on trees.'", "Experts say that pocket money is a good way for young people to learn how to manage", "money. 'Teenagers who have their own money learn to make choices,' says Paul Grant, a", "financial adviser. 'If they spend everything on sweets, they can't buy the new trainers", "they want. That's an important lesson.'", "However, Grant thinks parents should also talk to their children about saving. 'Help", "them to plan,' he says. 'For example, if they want to buy something expensive, show them", "how much they need to save every week. They will feel very proud when they finally buy", "it with their own money.'"],
+paraStarts:[1, 4, 8, 12, 16],
+qs:["How much pocket money do British teenagers get on average?", "What problem does Jack have with his money?", "Why does Lucy Harris pay her children for doing housework?", "According to Paul Grant, what do teenagers learn when they have their own money?"],
+refs:[["she", 7], ["it", 9]],
+voc:[["kept money so that you can use it later (v)", 2], ["happy because you did something well (adj)", 5]]}},
+
+{ // TEST 6
+tc:{title:"A Town That Changed",paras:["Twenty years ago, Millbridge was a grey industrial town in the north of England. There were three big factories by the river, and the air was very polluted. {1} Many young people left the town to find work in bigger cities.", "Today Millbridge is a completely different place. {2} The old factories are now a shopping centre, a cinema and an art gallery, and the river is clean enough for people to go fishing.", "The historic centre has changed too. The old houses near the castle ruins were repaired, and many of them are now cafés, restaurants and small shops. {3} Every summer there is a music festival in the park, and thousands of visitors come from all over the country.", "Not everybody is happy about the changes, though. {4} 'My rent has doubled in the last five years,' says Tom Walsh, who has lived in Millbridge all his life. 'Young people who grew up here can't afford to buy a house now.'", "But most people agree that Millbridge is a better place to live than it was twenty years ago. {5}"],
+ans:["When the factories closed in the 1990s, thousands of people lost their jobs.", "The town council decided to spend a lot of money to make the town more attractive.", "The main square, which was once a car park, is now full of trees and flowers.", "Because the town is more popular, houses have become much more expensive.", "As one resident says, 'Now I'm proud to tell people where I'm from.'"],
+extra:["Millbridge is the biggest city in England and the capital of the north.", "The factories are still open, and they make cars and buses.", "Tom Walsh moved to Millbridge from London last year."]},
+tf:{title:"Why Do We Get Ill in Winter?",lines:["Every winter, millions of people catch colds and flu. Many of us believe that we get ill", "because the weather is cold. But is this true? Doctors say the answer is more", "complicated.", "Colds and flu are caused by viruses, not by cold weather. However, the viruses spread", "more easily in winter. One reason is that people spend more time indoors, in crowded", "rooms with the windows closed. When someone with a cold coughs or sneezes, the virus can", "easily pass to the people around them.", "Another reason is that some viruses live longer in cold, dry air. Scientists have found", "that the flu virus can stay in the air for hours when the weather is cold. In summer,", "when the air is warm and wet, the virus dies much more quickly.", "Our bodies also change in winter. We spend less time in the sun, so our bodies make less", "vitamin D. This vitamin is important for our immune system, which helps us fight", "diseases. Some doctors think that this is one reason why we get ill more often in the", "winter months.", "So what can we do to stay healthy? Wash your hands often, especially before you eat. Try", "to open the windows for a few minutes every day, eat lots of fruit and vegetables, and", "get enough sleep. And if you do catch a cold, stay at home and rest. Your colleagues", "will thank you!"],
+items:[["Cold weather causes colds and flu.", false, [[3, 4], [4, 5]]], ["In winter, people often stay inside in rooms that are full of people.", true, [[5, 6]]], ["The flu virus dies more quickly in cold air.", false, [[9, 10], [10, 11]]], ["Vitamin D is important for our immune system.", true, [[11, 12], [12, 13]]], ["If you catch a cold, you should go to work as usual.", false, [[16, 17], [17, 18]]]]},
+oe:{title:"My Grandmother Goes Online",lines:["My grandmother, Ayşe, is 78 years old. Until last year, she had never used a computer or", "a smartphone. 'I don't need them,' she always said. 'I have a phone in the kitchen, and", "that's enough for me.'", "But everything changed when my cousin moved to Canada. Grandma missed her a lot, and", "phone calls to Canada were very expensive. So, for her birthday, the family decided to", "give her a tablet. At first she was not interested. 'I'm too old to learn new things,'", "she said. 'I'll break it!'", "I promised to teach her, and every Saturday I went to her flat for an hour. We started", "with the basics: how to turn the tablet on and off, how to make a video call and how to", "take photos. It was not easy. She often forgot what to do, and sometimes she got angry", "with the tablet. But she made a real effort, and she practised every day.", "After three months, Grandma could do much more than I expected. Now she makes video", "calls to my cousin every Sunday, she reads the news online, and she even uploads photos", "of her garden to social media. Last week she sent me a message with ten smiley faces!", "'I was wrong,' she says now. 'You're never too old to learn.' Her only problem is that", "she spends too much time on her tablet. 'Grandma,' I said to her last week, 'it's two", "o'clock in the morning. Go to bed!'"],
+paraStarts:[1, 4, 8, 12, 15],
+qs:["Why did Ayşe think she didn't need a computer or a smartphone?", "Why did the family decide to give her a tablet?", "Why was learning to use the tablet not easy for her?", "What can she do with her tablet now? Give two things."],
+refs:[["her", 4], ["it", 7]],
+voc:[["the simple, first things you learn about something (n)", 3], ["puts photos or files on the internet (v)", 4]]}}
+];
+
+const L="ABCDEFGH";
+// seeded shuffle so letters stay the same every visit
+const shuf=(a,s)=>{a=a.slice();for(let i=a.length-1;i>0;i--){s=(s*9301+49297)%233280;const j=Math.floor(s/233280*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+T.forEach((t,i)=>{const o=shuf([...t.tc.ans,...t.tc.extra],i*7+3);t.tc.opts=o;t.tc.key=t.tc.ans.map(a=>L[o.indexOf(a)])});
+
+let st={};try{st=JSON.parse(localStorage.getItem("q3site")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("q3site",JSON.stringify(st))}catch(e){}};
+if((st.v|0)<2&&0){[["t1","tf"],["t2","tc"],["t2","tf"],["t3","tf"],["t4","tc"],["t4","tf"]].forEach(([t,k])=>{if(st[t]){st[t][k]={};st[t].checked=0}});st.v=2}
+let cur=st.cur??0,tab=st.tab??0;
+const S=()=>st["t"+cur]??=({tc:{},tf:{},oe:{},checked:0});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const $=id=>document.getElementById(id);
+
+function nav(){
+ $("tests").innerHTML=T.map((_,i)=>`<button data-t="${i}" aria-pressed="${i==cur}">${i+1}. deneme</button>`).join("");
+ $("tabs").innerHTML=["Task I · Text Completion","Task II · True/False","Task III · Comprehension"].map((n,i)=>`<button role="tab" data-b="${i}" aria-selected="${i==tab}">${n}</button>`).join("");
+}
+const linesHTML=(ls,hl=[],ps=[])=>`<div class="zoom"><small>İki parmakla büyüt / küçült</small><button data-z="fit">Ekrana sığdır</button></div><div class="lines">${ls.map((l,i)=>`<div class="${ps.includes(i+1)?"pst":""}"><span>${i+1}</span>${ps.includes(i+1)?`<em>Par. ${ps.indexOf(i+1)+1}</em>`:""}<p style="margin:0">${hl.includes(i+1)?`<mark>${esc(l)}</mark>`:esc(l)}</p></div>`).join("")}</div>`;
+
+function tcView(t,s){
+ const k=s.checked;
+ const used=Object.values(s.tc);
+ const body=t.tc.paras.map(p=>"<p>"+esc(p).replace(/\{(\d)\}/g,(_,n)=>{
+  const v=s.tc[n]||"";const ok=k&&v===t.tc.key[n-1];
+  return `<span class="blank"><b>${n})</b><select id="tc${cur}-${n}" data-tc="${n}" aria-label="Boşluk ${n}"><option value="">–</option>${L.split("").map(c=>`<option ${c==v?"selected":""}>${c}</option>`).join("")}</select>${k?(ok?'<b style="color:var(--ok)">✓</b>':`<b style="color:var(--bad)">✗ ${t.tc.key[n-1]}</b>`):""}</span>`})+"</p>").join("");
+ return {l:`
+ <h2 class="ttl">${esc(t.tc.title)}</h2><div class="pas">${body}</div>`,
+ r:`<div class="ins">Five sentences have been removed from the text below. For each blank (1-5), choose the most appropriate sentence from A-H. There are THREE extra sentences that you will not need.</div><h3 class="sec">Sentences A–H</h3><ul class="opts">${t.tc.opts.map((o,i)=>`<li class="${used.includes(L[i])?"used":""}"><b>${L[i]}.</b>${esc(o)}</li>`).join("")}</ul>`};
+}
+function tfView(t,s){
+ const k=s.checked;
+ return {l:`
+ <h2 class="ttl">${esc(t.tf.title)}</h2>${linesHTML(t.tf.lines,k?t.tf.items.flatMap(x=>x[2][0]):[])}`,
+ r:`<div class="ins">Read the text and choose True or False for each sentence. Write the related TWO consecutive line numbers. You CAN use a line number more than once. Full mark only if both the T/F decision and the line numbers are correct.</div><ol class="tf">${t.tf.items.map((it,i)=>{const a=s.tf[i]||{};const r=tfRes(it,a);
+ return `<li><div class="q"><b>${i+1}.</b> ${esc(it[0])}</div><div class="row"><span class="seg row">${["True","False"].map(v=>`<button data-tf="${i}" data-v="${v}" aria-pressed="${a.v==v}">${v}</button>`).join("")}</span>
+ <span class="row">Lines <input class="ln" id="l${cur}-${i}-a" data-ln="${i}" data-p="a" inputmode="numeric" value="${esc(a.a||"")}" aria-label="Soru ${i+1} birinci satır"> / <input class="ln" id="l${cur}-${i}-b" data-ln="${i}" data-p="b" inputmode="numeric" value="${esc(a.b||"")}" aria-label="Soru ${i+1} ikinci satır"></span></div>
+ ${k?`<div class="fb ${r.ok?"ok":"bad"}">${r.ok?"✓ Tam puan":`✗ Doğrusu: ${it[1]?"True":"False"}, lines ${it[2].map(p=>p.join("/")).join(" veya ")}`}${!r.ok&&r.tfOk?" (T/F doğru, satırlar yanlış)":""}</div>`:""}</li>`}).join("")}</ol>`};
+}
+function tfRes(it,a){const tfOk=a.v==(it[1]?"True":"False");const n=[+a.a,+a.b].sort((x,y)=>x-y);const lnOk=it[2].some(p=>p[0]==n[0]&&p[1]==n[1]);return{tfOk,ok:tfOk&&lnOk}}
+function oeView(t,s){
+ const o=t.oe;const pn=l=>o.paraStarts.filter(p=>p<=l).length;
+ const f=(id,lab,big)=>`<div><label for="${id}">${lab}</label>${big?`<textarea id="${id}" data-oe="${id}">${esc(s.oe[id]||"")}</textarea>`:`<input id="${id}" data-oe="${id}" value="${esc(s.oe[id]||"")}">`}</div>`;
+ return {l:`
+ <h2 class="ttl">${esc(o.title)}</h2>${linesHTML(o.lines,[],o.paraStarts)}`,
+ r:`<div class="ins">Read the text and answer the questions that follow about it. Each paragraph is marked “Par. 1, Par. 2…” in the text.</div><div class="oe"><div class="sec">A) Answer the following questions related to the text. (4×1,5)</div>
+ ${o.qs.map((q,i)=>f(`oe${cur}-q${i}`,`${i+1}) ${esc(q)}`,1)).join("")}
+ <div class="sec">B) Finding References & Vocabulary (2×2)</div>
+ <div><b>5) What do the following words refer to?</b></div>
+ ${o.refs.map((r,i)=>f(`oe${cur}-r${i}`,`${"ab"[i]}) “${esc(r[0])}” in line ${r[1]}`)).join("")}
+ <div><b>6) Find a word in the text that matches the following definitions or synonyms.</b></div>
+ ${o.voc.map((v,i)=>f(`oe${cur}-v${i}`,`${"ab"[i]}) ${esc(v[0])} (par. ${v[1]})`)).join("")}</div>
+ <p class="note">Bu bölümü Claude puanlayacak: aşağıdaki “Cevaplarımı kopyala” ile kopyala, sohbete yapıştır.</p>`};
+}
+function score(t,s){
+ const tc=t.tc.key.filter((c,i)=>s.tc[i+1]===c).length;
+ const tf=t.tf.items.filter((it,i)=>tfRes(it,s.tf[i]||{}).ok).length;
+ return{tc,tf,pts:(tc+tf)*1.5};
+}
+function render(){
+ const keep=[...document.querySelectorAll(".paper")].map(e=>e.scrollTop);
+ nav();const t=T[cur],s=S();
+ const v=[tcView,tfView,oeView][tab](t,s);
+ const sc=score(t,s);
+ $("main").innerHTML=`<div class="split"><section class="paper pane">${v.l}</section><div class="grip" id="grip" role="separator" aria-label="Parça ve sorular arasındaki çizgiyi sürükle"></div><section class="paper">${v.r}<div class="bar"><button class="btn" id="chk">${s.checked?"Kontrolü gizle":"Task I + II kontrol et"}</button><button class="btn ghost" id="cp">Cevaplarımı kopyala</button><button class="btn ghost" id="rs">Bu denemeyi sıfırla</button></div>
+ ${s.checked?`<div class="score">Task I: ${sc.tc}/5 · Task II: ${sc.tf}/5 · ${sc.pts.toString().replace(".",",")} / 15 puan</div>`:""}
+ <div class="note" id="msg"></div></section></div>`;
+applyFs();
+ document.querySelectorAll(".paper").forEach((e,i)=>e.scrollTop=keep[i]||0);
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const s=S();
+ if(b.dataset.t!=null){cur=+b.dataset.t;st.cur=cur;tab=0;st.tab=0}
+ else if(b.dataset.b!=null){tab=+b.dataset.b;st.tab=tab}
+ else if(b.dataset.z!=null){if(b.dataset.z=="fit"){st.fit=1}else returnsave();applyFs();return}
+ else if(b.dataset.tf!=null){(s.tf[b.dataset.tf]??={}).v=b.dataset.v}
+ else if(b.id=="chk"){s.checked=s.checked?0:1}
+ else if(b.id=="rs"){if(b.dataset.sure){st["t"+cur]={tc:{},tf:{},oe:{},checked:0}}else{b.dataset.sure=1;b.textContent="Emin misin? Tekrar bas";return}}
+ else if(b.id=="cp"){copy();return}
+ else return;
+ save();render();if(b.dataset.t!=null||b.dataset.b!=null){scrollTo(0,0);document.querySelectorAll(".paper").forEach(e=>e.scrollTop=0)}
+});
+document.addEventListener("change",e=>{const el=e.target,s=S();if(el.dataset.tc){s.tc[el.dataset.tc]=el.value;save();render()}});
+document.addEventListener("input",e=>{const el=e.target,s=S();
+ if(el.dataset.ln!=null){(s.tf[el.dataset.ln]??={})[el.dataset.p]=el.value.replace(/\D/g,"");save()}
+ if(el.dataset.oe){s.oe[el.dataset.oe]=el.value;save()}});
+function copy(){
+ const t=T[cur],s=S(),o=t.oe,sc=score(t,s),g=id=>s.oe[`oe${cur}-${id}`]||"(boş)";
+ const txt=[`QUIZ 3 READING – ${cur+1}. deneme`,
+ `Task I (${t.tc.title}): `+[1,2,3,4,5].map(n=>`${n}) ${s.tc[n]||"boş"}${s.tc[n]===t.tc.key[n-1]?"":" (doğrusu "+t.tc.key[n-1]+")"}`).join(", ")+` → ${sc.tc}/5`,
+ `Task II (${t.tf.title}): `+t.tf.items.map((it,i)=>{const a=s.tf[i]||{};return `${i+1}) ${a.v||"boş"} ${a.a||"?"}/${a.b||"?"}${tfRes(it,a).ok?" ✓":" ✗ (doğrusu "+(it[1]?"True":"False")+" "+it[2].map(p=>p.join("/")).join(" veya ")+")"}`}).join(", ")+` → ${sc.tf}/5`,
+ `Task III (${o.title}) – puanla:`,
+ ...o.qs.map((q,i)=>`${i+1}) ${q}\n   Cevabım: ${g("q"+i)}`),
+ ...o.refs.map((r,i)=>`5${"ab"[i]}) "${r[0]}" line ${r[1]}: ${g("r"+i)}`),
+ ...o.voc.map((v,i)=>`6${"ab"[i]}) ${v[0]} (par. ${v[1]}): ${g("v"+i)}`)].join("\n");
+ const m=$("msg");
+ navigator.clipboard.writeText(txt).then(()=>m.textContent="Kopyalandı. Sohbete yapıştır, Task III'ü puanlayayım.",()=>{m.innerHTML=`Kopyalama engellendi; metni elle seç:<textarea style="width:100%;min-height:200px;margin-top:8px">${esc(txt)}</textarea>`});
+}
+const setH=v=>{v=Math.min(80,Math.max(15,v));document.documentElement.style.setProperty("--h",v+"%");st.h=v};
+if(st.h)setH(st.h);
+document.addEventListener("pointerdown",e=>{const g=e.target.closest("#grip");if(!g)return;e.preventDefault();g.setPointerCapture(e.pointerId);
+ const sp=document.querySelector(".split"),r=sp.getBoundingClientRect();
+ const mv=ev=>setH((ev.clientY-r.top)/r.height*100);
+ const up=()=>{g.removeEventListener("pointermove",mv);g.removeEventListener("pointerup",up);save()};
+ g.addEventListener("pointermove",mv);g.addEventListener("pointerup",up)});
+function curFs(){const l=document.querySelector(".lines");return l?parseFloat(getComputedStyle(l).fontSize):14}
+function applyFs(){const r=document.documentElement.style,l=document.querySelector(".lines");
+ if(st.fit||(st.fit==null&&!st.fs&&innerWidth<1000)){r.removeProperty("--fs");if(!l)return;
+  for(let i=0;i<3;i++){const w=Math.max(...[...l.children].map(d=>d.scrollWidth));const f=curFs()*l.clientWidth/w;r.setProperty("--fs",Math.max(6,Math.min(20,f*.96)).toFixed(2)+"px")}}
+ else if(st.fs)r.setProperty("--fs",st.fs+"px");else r.removeProperty("--fs")}
+document.fonts?.ready.then(applyFs);
+let pz=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+document.addEventListener("touchstart",e=>{if(e.touches.length==2&&e.target.closest(".lines")){pz={d:dist(e.touches),f:curFs()}}},{passive:true});
+document.addEventListener("touchmove",e=>{if(!pz||e.touches.length!=2)return;e.preventDefault();
+ st.fit=0;st.fs=+Math.min(30,Math.max(6,pz.f*dist(e.touches)/pz.d)).toFixed(1);document.documentElement.style.setProperty("--fs",st.fs+"px")},{passive:false});
+document.addEventListener("touchend",e=>{if(pz&&e.touches.length<2){pz=null;save()}});
+addEventListener("resize",()=>{if(st.fit||(st.fit==null&&!st.fs))applyFs()});
+// self-check: every key letter must point at the intended sentence
+T.forEach(t=>t.tc.key.forEach((c,i)=>console.assert(t.tc.opts[L.indexOf(c)]===t.tc.ans[i],"key error")));
+render();
+}
+</script>
+</body>
+</html>
