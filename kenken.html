@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KenKen</title>
+<style>
+:root { color-scheme: light dark; --bg:#f5f5f7; --card:#fff; --ink:#1d1d1f; --dim:#5f5f65; --line:#c9c9cf; --accent:#0066cc; --sel:#cfe4fb; --peer:#edf4fc; --bad:#c40018; --fill:#e6e6eb;
+  font: 100%/1.5 system-ui, -apple-system, sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:#000; --card:#1c1c1e; --ink:#f5f5f7; --dim:#a5a5ad; --line:#48484c; --accent:#5eb0ff; --sel:#17457a; --peer:#232a33; --bad:#ff7d76; --fill:#323236; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+main { max-width: 30rem; margin: auto; padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+header { display: flex; align-items: center; justify-content: space-between; }
+h1 { margin: 0; font-size: 2rem; line-height: 1.1; letter-spacing: -.02em; }
+button { font: inherit; font-weight: 600; color: var(--ink); background: var(--fill); border: 0; border-radius: 12px; min-height: 44px; padding: 0 1rem; touch-action: manipulation; transition: transform 100ms ease-out; }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .4; }
+button[aria-pressed=true] { background: var(--accent); color: var(--bg); }
+#sizes { display: flex; gap: 8px; margin: 1rem 0; }
+#sizes button { flex: 1; }
+#board { display: grid; grid-template-columns: repeat(var(--n), 1fr); border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--card); }
+#board button { position: relative; aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: var(--card); border: 0 solid var(--line); border-width: 0 1px 1px 0; transition: none; }
+#board button:active { transform: none; background: var(--sel); }
+#board button:focus-visible { outline-offset: -4px; }
+#board .r { border-right: 3px solid var(--ink); }
+#board .b { border-bottom: 3px solid var(--ink); }
+#board .endr { border-right: 0; }
+#board .endb { border-bottom: 0; }
+#board .peer { background: var(--peer); }
+#board .sel { background: var(--sel); }
+.goal { position: absolute; top: 3px; left: 5px; font-size: .8125rem; line-height: 1.1; font-weight: 700; }
+.val { position: absolute; inset: 22% 0 0; display: grid; place-items: center; font-size: 1.75rem; line-height: 1; font-weight: 500; }
+.val.note { inset: 36% 4px 3px; grid-template-columns: repeat(3, 1fr); font-size: .75rem; color: var(--dim); }
+.bad .val:not(.note) { color: var(--bad); text-decoration: underline wavy 2px; }
+.badcage .goal { color: var(--bad); text-decoration: underline; }
+#status { min-height: 1.5rem; margin: .75rem 0; text-align: center; color: var(--dim); }
+#status.win { color: var(--ink); font-size: 1.25rem; font-weight: 700; }
+#pad, #tools { display: flex; gap: 8px; margin-top: 8px; }
+#pad button { flex: 1; padding: 0; min-height: 54px; font-size: 1.5rem; }
+#tools button { flex: 1; padding: 0 .25rem; }
+details { margin-top: 1.5rem; }
+summary { min-height: 44px; line-height: 44px; font-weight: 600; cursor: pointer; }
+ul { margin: 0; padding-left: 1.25rem; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>KenKen</h1><button id="new">Yeni bulmaca</button></header>
+  <div id="sizes" role="group" aria-label="Tahta boyutu"></div>
+  <div id="board" role="group" aria-label="Bulmaca"></div>
+  <p id="status" role="status"></p>
+  <div id="pad" role="group" aria-label="Rakamlar"></div>
+  <div id="tools">
+    <button id="note" aria-pressed="false">Not al</button>
+    <button id="erase">Sil</button>
+    <button id="undo">Geri al</button>
+  </div>
+  <details>
+    <summary>Nasıl oynanır?</summary>
+    <ul>
+      <li>Her satır ve sütunda her rakam bir kez bulunur.</li>
+      <li>Kalın çizgili bölgedeki rakamlar, köşedeki işlemle hedef sayıyı verir. “6×”: çarpımları 6.</li>
+      <li>Çıkarma ve bölmede sıra önemli değildir.</li>
+      <li>Aynı satır veya sütunda değilse bir rakam bölgede tekrar edebilir.</li>
+    </ul>
+  </details>
+</main>
+<script id="engine">
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const range = n => [...Array(n).keys()];
+
+function neighbours(i, n) {
+  const out = [];
+  if (i >= n) out.push(i - n);
+  if (i < n * (n - 1)) out.push(i + n);
+  if (i % n) out.push(i - 1);
+  if (i % n < n - 1) out.push(i + 1);
+  return out;
+}
+
+function result(op, v) {
+  if (op === '+') return v.reduce((a, b) => a + b);
+  if (op === '×') return v.reduce((a, b) => a * b);
+  const hi = Math.max(...v), lo = Math.min(...v);
+  if (op === '−') return hi - lo;
+  if (op === '÷') return hi / lo;
+  return v[0];
+}
+
+function makeCages(sol, n) {
+  const used = Array(n * n).fill(false), cages = [];
+  for (const start of shuffle(range(n * n))) {
+    if (used[start]) continue;
+    const cells = [start], want = [2, 2, 2, 3, 3, 4][Math.floor(Math.random() * 6)];
+    used[start] = true;
+    while (cells.length < want) {
+      const free = cells.flatMap(c => neighbours(c, n)).filter(c => !used[c]);
+      if (!free.length) break;
+      const c = free[Math.floor(Math.random() * free.length)];
+      used[c] = true; cells.push(c);
+    }
+    cells.sort((a, b) => a - b);
+    const v = cells.map(c => sol[c]);
+    let ops = cells.length === 1 ? [''] : ['+', '×'];
+    if (cells.length === 2) ops = Number.isInteger(result('÷', v)) ? ['÷', '÷', '−', '+', '×'] : ['−', '−', '+', '×'];
+    const op = shuffle(ops)[0];
+    cages.push({ cells, op, target: result(op, v) });
+  }
+  return cages;
+}
+
+// Çözüm sayısını döndürür, 2'ye ulaşınca durur.
+function countSolutions(cages, n) {
+  const fills = cages.map(({ cells, op, target }) => {
+    const out = [];
+    (function rec(v) {
+      const k = v.length;
+      if (k === cells.length) { if (result(op, v) === target) out.push(v); return; }
+      for (let d = 1; d <= n; d++) {
+        const clash = v.some((x, j) => x === d && (cells[j] % n === cells[k] % n || Math.floor(cells[j] / n) === Math.floor(cells[k] / n)));
+        if (!clash) rec([...v, d]);
+      }
+    })([]);
+    return out;
+  });
+  const row = Array(n).fill(0), col = Array(n).fill(0);
+  let count = 0;
+  (function rec(left) {
+    if (!left.length) { count++; return; }
+    let best = null, bestFits;
+    for (const i of left) {
+      const fits = fills[i].filter(v => v.every((d, k) => !((row[Math.floor(cages[i].cells[k] / n)] | col[cages[i].cells[k] % n]) >> d & 1)));
+      if (best === null || fits.length < bestFits.length) { best = i; bestFits = fits; }
+      if (!fits.length) return;
+    }
+    const rest = left.filter(i => i !== best);
+    const toggle = v => v.forEach((d, k) => { const c = cages[best].cells[k]; row[Math.floor(c / n)] ^= 1 << d; col[c % n] ^= 1 << d; });
+    for (const v of bestFits) {
+      toggle(v); rec(rest); toggle(v);
+      if (count > 1) return;
+    }
+  })(range(cages.length));
+  return count;
+}
+
+function generate(n) {
+  for (;;) {
+    const r = shuffle(range(n)), c = shuffle(range(n)), d = shuffle(range(n));
+    const sol = range(n * n).map(i => d[(r[Math.floor(i / n)] + c[i % n]) % n] + 1);
+    const cages = makeCages(sol, n);
+    if (countSolutions(cages, n) === 1) return { cages, sol };
+  }
+}
+
+// Tekrar eden hücreleri ve hedefi tutmayan dolu bölgeleri bulur.
+function findErrors(cages, vals, n) {
+  const cells = new Set(), badCages = new Set();
+  vals.forEach((v, i) => vals.forEach((w, j) => {
+    if (v && i !== j && v === w && (i % n === j % n || Math.floor(i / n) === Math.floor(j / n))) cells.add(i);
+  }));
+  cages.forEach((g, k) => {
+    const v = g.cells.map(c => vals[c]);
+    if (v.every(Boolean) && result(g.op, v) !== g.target) badCages.add(k);
+  });
+  return { cells, badCages };
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+let n = 4, cages, cageOf, vals, notes, history, sel, noteMode = false, won;
+
+function start() {
+  ({ cages } = generate(n));
+  cageOf = []; cages.forEach((g, k) => g.cells.forEach(c => cageOf[c] = k));
+  vals = Array(n * n).fill(0); notes = Array(n * n).fill(0);
+  history = []; sel = 0; won = false;
+  $('board').style.setProperty('--n', n);
+  $('board').replaceChildren(...vals.map((_, i) => {
+    const b = document.createElement('button'), g = cages[cageOf[i]];
+    b.innerHTML = (g.cells[0] === i ? `<span class="goal">${g.target}${g.op}</span>` : '') + '<span class="val"></span>';
+    b.onclick = () => { sel = i; paint(); };
+    return b;
+  }));
+  $('pad').replaceChildren(...range(n).map(d => {
+    const b = document.createElement('button');
+    b.textContent = d + 1; b.onclick = () => enter(d + 1);
+    return b;
+  }));
+  paint();
+}
+
+function enter(d) {
+  if (won || (!d && !vals[sel] && !notes[sel])) return;
+  history.push([sel, vals[sel], notes[sel]]);
+  if (d && noteMode) { vals[sel] = 0; notes[sel] ^= 1 << d; }
+  else { vals[sel] = d === vals[sel] ? 0 : d; notes[sel] = 0; }
+  paint();
+}
+
+function undo() {
+  if (won || !history.length) return;
+  const [i, v, m] = history.pop();
+  sel = i; vals[i] = v; notes[i] = m;
+  paint();
+}
+
+function paint() {
+  const err = findErrors(cages, vals, n);
+  won = vals.every(Boolean) && !err.cells.size && !err.badCages.size;
+  [...$('board').children].forEach((b, i) => {
+    const x = i % n, y = Math.floor(i / n), g = cages[cageOf[i]], bad = err.cells.has(i), badCage = err.badCages.has(cageOf[i]);
+    const cls = {
+      r: x < n - 1 && cageOf[i + 1] !== cageOf[i], b: y < n - 1 && cageOf[i + n] !== cageOf[i],
+      endr: x === n - 1, endb: y === n - 1, sel: i === sel && !won,
+      peer: !won && i !== sel && (x === sel % n || y === Math.floor(sel / n)), bad, badcage: badCage,
+    };
+    b.className = Object.keys(cls).filter(k => cls[k]).join(' ');
+    b.tabIndex = i === sel ? 0 : -1;
+    const marks = range(n).map(d => d + 1).filter(d => notes[i] >> d & 1), val = b.querySelector('.val');
+    val.className = marks.length ? 'val note' : 'val';
+    val.innerHTML = marks.length ? range(n).map(d => `<span>${marks.includes(d + 1) ? d + 1 : ''}</span>`).join('') : vals[i] || '';
+    b.setAttribute('aria-label', `Satır ${y + 1}, sütun ${x + 1}, bölge ${g.target}${g.op}, ${vals[i] || (marks.length ? 'notlar ' + marks.join(' ') : 'boş')}${bad ? ', tekrar ediyor' : ''}${badCage ? ', bölge hedefi tutmuyor' : ''}`);
+  });
+  $('sizes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n));
+  $('note').setAttribute('aria-pressed', noteMode);
+  $('undo').disabled = won || !history.length;
+  const text = won ? 'Tebrikler, çözdün! 🎉' : err.cells.size ? 'Aynı satır veya sütunda tekrar var.' : err.badCages.size ? 'Bir bölge hedefini tutmuyor.' : '';
+  if ($('status').textContent !== text) $('status').textContent = text;
+  $('status').className = won ? 'win' : '';
+}
+
+function restart(size) {
+  if (!won && (vals.some(Boolean) || notes.some(Boolean)) && !confirm('Bu bulmacadaki ilerlemen silinecek. Yeni bulmaca açılsın mı?')) return;
+  n = size; start();
+}
+
+$('sizes').append(...[4, 5, 6].map(s => {
+  const b = document.createElement('button');
+  b.textContent = `${s}×${s}`; b.dataset.n = s; b.onclick = () => restart(s);
+  return b;
+}));
+$('new').onclick = () => restart(n);
+$('note').onclick = () => { noteMode = !noteMode; paint(); };
+$('erase').onclick = () => enter(0);
+$('undo').onclick = undo;
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const x = sel % n, y = Math.floor(sel / n);
+  const to = { ArrowLeft: x > 0 && sel - 1, ArrowRight: x < n - 1 && sel + 1, ArrowUp: y > 0 && sel - n, ArrowDown: y < n - 1 && sel + n }[e.key];
+  if (to !== undefined) {
+    e.preventDefault();
+    if (to !== false) { sel = to; paint(); $('board').children[sel].focus(); }
+  } else if (e.key >= '1' && e.key <= String(n)) enter(+e.key);
+  else if (e.key === 'Backspace' || e.key === 'Delete') enter(0);
+});
+start();
+</script>
+</body>
+</html>
